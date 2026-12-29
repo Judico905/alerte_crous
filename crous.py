@@ -5,7 +5,7 @@ import re
 import urllib.request
 
 TOPIC = os.environ.get("NTFY_TOPIC", "")  # secret GitHub
-TOOL_ID = 47  # le nombre dans l'adresse du site : /tools/47/search
+TOOL_ID = 48  # le nombre dans l'adresse du site : /tools/47/search
 FICHIER = "vus.json"
 
 SITE = "https://trouverunlogement.lescrous.fr"
