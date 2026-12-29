@@ -2,7 +2,6 @@
 import json
 import os
 import re
-import unicodedata
 import urllib.parse
 import urllib.request
 
@@ -18,21 +17,25 @@ TOOL_ID = int(re.search(r"/tools/(\d+)/", adresse_lien.path).group(1))
 VILLE = urllib.parse.parse_qs(adresse_lien.query)["locationName"][0].split("(")[0]
 
 
-def normaliser(texte):
-    """Majuscules, sans accents ni tirets."""
-    texte = unicodedata.normalize("NFD", texte).encode("ascii", "ignore").decode()
-    return " ".join(texte.upper().replace("-", " ").split())
+OUEST, NORD, EST, SUD = map(float, urllib.parse.parse_qs(adresse_lien.query)["bounds"][0].split("_"))
+
+
+def dans_la_zone(logement):
+    point = logement.get("residence", {}).get("location") or {}
+    if "lat" not in point or "lon" not in point:
+        return True  # pas de coordonnées : on se fie au filtre du site
+    return SUD <= float(point["lat"]) <= NORD and OUEST <= float(point["lon"]) <= EST
 
 
 def chercher():
-    """Retourne {id: logement} pour tous les logements situés dans la ville."""
+    """Retourne {id: logement} pour tous les logements situés dans la zone de la carte."""
     trouves = {}
     total = 0
     for page in range(1, 31):
         corps = {
             "idTool": TOOL_ID, "need_aggregation": True, "page": page,
             "pageSize": 100, "sector": None, "occupationModes": ["alone"],
-            "location": None, "residence": None, "precision": None,
+            "location": [{"lon": OUEST, "lat": NORD}, {"lon": EST, "lat": SUD}], "residence": None, "precision": None,
             "equipment": None, "price": {"max": 1000000},
             "area": {"min": 0}, "adaptedPmr": False,
         }
@@ -45,13 +48,11 @@ def chercher():
             articles = json.load(reponse)["results"]["items"]
         total += len(articles)
         for a in articles:
-            adresse = a.get("residence", {}).get("address", "")
-            motif = r"\b\d{5}\s+" + re.escape(normaliser(VILLE)) + r"\b"
-            if re.search(motif, normaliser(adresse)):
+            if dans_la_zone(a):
                 trouves[a["id"]] = a
         if len(articles) < 100:
             break
-    print(f"{total} logement(s) reçus du site, toutes villes confondues")
+    print(f"{total} logement(s) reçus du site, avant contrôle de la zone")
     return trouves
 
 
