@@ -7,7 +7,7 @@ import urllib.request
 
 TOPIC = os.environ.get("NTFY_TOPIC", "")  # secret GitHub
 # Colle ici le lien de ta recherche (ville + numéro de campagne)
-LIEN = "https://trouverunlogement.lescrous.fr/tools/48/search?bounds=-0.6386987_44.9161806_-0.5336838_44.8107826&locationName=Bordeaux"
+LIEN = "https://trouverunlogement.lescrous.fr/tools/48/search?bounds=6.1360042_49.1487955_6.256451_49.0608244&locationName=Metz"
 FICHIER = "vus.json"
 
 SITE = "https://trouverunlogement.lescrous.fr"
