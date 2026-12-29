@@ -2,18 +2,32 @@
 import json
 import os
 import re
+import unicodedata
+import urllib.parse
 import urllib.request
 
 TOPIC = os.environ.get("NTFY_TOPIC", "")  # secret GitHub
-TOOL_ID = 48  # le nombre dans l'adresse du site : /tools/47/search
+# Colle ici le lien de ta recherche (ville + numéro de campagne)
+LIEN = "https://trouverunlogement.lescrous.fr/tools/48/search?bounds=-0.6386987_44.9161806_-0.5336838_44.8107826&locationName=Bordeaux"
 FICHIER = "vus.json"
 
 SITE = "https://trouverunlogement.lescrous.fr"
 
+adresse_lien = urllib.parse.urlparse(LIEN)
+TOOL_ID = int(re.search(r"/tools/(\d+)/", adresse_lien.path).group(1))
+VILLE = urllib.parse.parse_qs(adresse_lien.query)["locationName"][0].split("(")[0]
+
+
+def normaliser(texte):
+    """Majuscules, sans accents ni tirets."""
+    texte = unicodedata.normalize("NFD", texte).encode("ascii", "ignore").decode()
+    return " ".join(texte.upper().replace("-", " ").split())
+
 
 def chercher():
-    """Retourne {id: logement} pour tous les logements situés à Metz."""
+    """Retourne {id: logement} pour tous les logements situés dans la ville."""
     trouves = {}
+    total = 0
     for page in range(1, 31):
         corps = {
             "idTool": TOOL_ID, "need_aggregation": True, "page": page,
@@ -29,12 +43,15 @@ def chercher():
         )
         with urllib.request.urlopen(requete, timeout=20) as reponse:
             articles = json.load(reponse)["results"]["items"]
+        total += len(articles)
         for a in articles:
             adresse = a.get("residence", {}).get("address", "")
-            if re.search(r"\b57\d{3}\s+METZ", adresse, re.IGNORECASE):
+            motif = r"\b\d{5}\s+" + re.escape(normaliser(VILLE)) + r"\b"
+            if re.search(motif, normaliser(adresse)):
                 trouves[a["id"]] = a
         if len(articles) < 100:
             break
+    print(f"{total} logement(s) reçus du site, toutes villes confondues")
     return trouves
 
 
@@ -42,7 +59,7 @@ def notifier(message, lien=SITE):
     requete = urllib.request.Request(
         f"https://ntfy.sh/{TOPIC}",
         data=message.encode("utf-8"),
-        headers={"Title": "Logement CROUS Metz", "Priority": "urgent", "Click": lien},
+        headers={"Title": "Logement CROUS", "Priority": "urgent", "Click": lien},
     )
     urllib.request.urlopen(requete, timeout=20).close()
 
@@ -71,7 +88,7 @@ def main():
 
     with open(FICHIER, "w") as f:
         json.dump(sorted(logements), f)
-    print(f"{len(logements)} logement(s) à Metz")
+    print(f"{len(logements)} logement(s) à {VILLE}")
 
 
 if __name__ == "__main__":
