@@ -34,7 +34,7 @@ def chercher():
     for page in range(1, 31):
         corps = {
             "idTool": TOOL_ID, "need_aggregation": True, "page": page,
-            "pageSize": 100, "sector": None, "occupationModes": ["alone"],
+            "pageSize": 100, "sector": None, "occupationModes": [],
             "location": [{"lon": OUEST, "lat": NORD}, {"lon": EST, "lat": SUD}], "residence": None, "precision": None,
             "equipment": None, "price": {"max": 1000000},
             "area": {"min": 0}, "adaptedPmr": False,
